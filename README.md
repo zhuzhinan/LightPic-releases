@@ -2,17 +2,27 @@
 
 本仓库是 **LightPic** 的官方在线更新源，**只存放更新清单与安装包，不包含任何源码**（源码在私有仓库维护）。
 
+当前最新版本：**v2.3.3**
+
 ## 客户端读取的固定地址
 
-LightPic 桌面客户端通过 Tauri Updater 自动检查更新，读取下表两个固定地址（已编译进 EXE，不随版本变化）：
+LightPic 桌面客户端通过 Tauri Updater 自动检查更新。地址已编译进 EXE，不随版本变化；**官方 GitHub 直连优先，镜像仅作兜底**：
 
-| 通道 | 清单地址 |
+| 通道 | ① 官方（默认） |
 |---|---|
-| 安装版 | `https://ghproxy.net/https://github.com/zhuzhinan/LightPic-releases/releases/latest/download/latest-installer.json` |
-| 便携版 | `https://ghproxy.net/https://github.com/zhuzhinan/LightPic-releases/releases/latest/download/latest-portable.json` |
+| 安装版 | `https://github.com/zhuzhinan/LightPic-releases/releases/latest/download/latest-installer.json` |
+| 便携版 | `https://github.com/zhuzhinan/LightPic-releases/releases/latest/download/latest-portable.json` |
 
-- 必须加镜像前缀：release 资产的真实域名 `*.githubusercontent.com` 在国内不可直连。备用前缀为 `https://gh-proxy.com/`。
-- `releases/latest` 始终指向最新发布的正式 Release（按发布时间排序），因此客户端配置一次后无需随版本修改；发布时补丁号必须递增，且不能勾 draft / prerelease。
+备用镜像（客户端在官方不可达时自动改用，无需手工设置）：
+
+| 顺序 | 前缀 |
+|---|---|
+| ② | `https://ghproxy.net/` + 上面完整地址 |
+| ③ | `https://gh-proxy.com/` + 上面完整地址 |
+
+- 国内网络常见「只丢 github.com 的包、不回 RST」，客户端启动时会做 3 秒 TCP 探测：探不通就直接从 ② 开始，避免白等超时；探得通就按 ①→②→③ 试。
+- 检查清单用 15 秒短超时（1 KB 文件，取不回就换下一个地址）；下载安装包另用 30 分钟长超时（39 MB 走镜像需 3~6 分钟）。
+- `releases/latest` 始终指向最新发布的正式 Release（按发布时间排序），客户端配置一次后无需随版本修改；发布时补丁号必须递增，且不能勾 draft / prerelease。
 
 ## 每个 Release 包含的资产
 
@@ -35,4 +45,4 @@ LightPic 桌面客户端通过 Tauri Updater 自动检查更新，读取下表�
 
 ## 发布方式
 
-由本地 `scripts/release.ps1` 通过 GitHub CLI 自动上传，无需在本仓库手工操作。流程：同步版本号 → 构建安装版 / 便携版 → 签名 → 生成两份清单 → 创建 Release 并标记 latest → 输出 SHA256SUMS。
+由本地 `scripts/release.ps1` 通过 GitHub CLI 自动上传，无需在本仓库手工操作。流程：同步版本号（唯一来源 `tauri.conf.json`）→ 构建安装版 / 便携版 → 签名 → 生成两份清单 → 创建 Release 并标记 latest → 输出 SHA256SUMS。
