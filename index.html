@@ -1,0 +1,857 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://unpkg.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<title>LightPic — Windows 图片压缩与格式转换</title>
+<meta name="description" content="LightPic 是一款离线、隐私友好的 Windows 图片批量压缩与格式转换工具。本地处理不上传，支持 JPG、PNG、WebP、AVIF、HEIC、JPEG XL 输出。">
+<style>
+/* 阿里妈妈方圆体 VF（阿里妈妈·智造字，免费商用）：wght 200–700 / BEVL 1–100 双轴可变 */
+@font-face{
+  font-family:"Alimama FangYuanTi VF";
+  src:local("Alimama FangYuanTi VF"),local("阿里妈妈方圆体"),
+      url("https://unpkg.com/@fontpkg/alimama-fang-yuan-ti-vf@1.0.5/AlimamaFangYuanTiVF-Thin.woff2") format("woff2"),
+      url("https://cdn.jsdelivr.net/npm/@fontpkg/alimama-fang-yuan-ti-vf@1.0.5/AlimamaFangYuanTiVF-Thin.woff2") format("woff2");
+  font-weight:200 700;font-style:normal;font-display:swap;
+}
+:root{
+  --bg:#f4f7fa; --bg2:#e9eff5; --card:#ffffff; --card2:#eef3f8;
+  --ink:#0e1b29; --muted:#54687c; --faint:#8496a9;
+  --line:#d8e2ec; --accent:#0b7ea4; --accent2:#0aa37e; --amber:#e07b1f;
+  --accent-ink:#ffffff; --glass:rgba(255,255,255,.72); --shadow:0 24px 60px rgba(14,45,74,.16);
+  --code:#0e2233; --code-ink:#cfe8f5;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0a141f; --bg2:#0e1c2b; --card:#122231; --card2:#16293c;
+    --ink:#e8f1f8; --muted:#a7bccf; --faint:#7590a8;
+    --line:#22394f; --accent:#2bb3d9; --accent2:#2fceaa; --amber:#f59a45;
+    --accent-ink:#06202e; --glass:rgba(18,34,49,.78); --shadow:0 24px 60px rgba(0,0,0,.5);
+    --code:#081522; --code-ink:#cfe8f5;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Alimama FangYuanTi VF","阿里妈妈方圆体","PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-variation-settings:"BEVL" 80;font-synthesis:none;
+  line-height:1.65;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+button{font:inherit;cursor:pointer;min-height:36px}
+button,input,select,textarea{font-variation-settings:"BEVL" 80}
+
+/* nav */
+body>nav{position:sticky;top:0;z-index:50;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.nav-in{display:flex;align-items:center;gap:18px;height:58px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;color:var(--ink);letter-spacing:.2px}
+.logo:hover{text-decoration:none}
+.logo-mark{width:32px;height:32px;border-radius:9px;background:#e3eef7;display:grid;place-items:center;color:#2f7fb8;flex:none}
+.logo-mark svg{width:19px;height:19px}
+.nav-links{display:flex;gap:4px;margin-left:auto}
+.nav-links a{color:var(--muted);font-size:14.5px;padding:8px 11px;border-radius:8px}
+.nav-links a:hover{color:var(--ink);background:var(--card2);text-decoration:none}
+.nav-cta{background:var(--accent);color:var(--accent-ink)!important;font-weight:700}
+.nav-cta:hover{background:var(--accent)!important;opacity:.92}
+@media(max-width:720px){.nav-links a:not(.nav-cta){display:none}}
+
+/* hero */
+.hero{position:relative;overflow:hidden;background:linear-gradient(180deg,var(--bg2),var(--bg) 72%)}
+.hero::before{content:"";position:absolute;inset:-40% -10% auto;height:560px;
+  background:radial-gradient(640px 340px at 50% 0%,rgba(47,143,196,.10),transparent 70%);
+  pointer-events:none}
+.hero-in{position:relative;padding:88px 0 76px;text-align:center}
+@media(max-width:900px){.hero-in{padding:56px 0 52px}}
+.cta-row,.hero-notes{justify-content:center}
+.lede{font-size:clamp(17.5px,2.1vw,19.5px);line-height:1.85;color:var(--muted);text-align:center;margin:0 auto 36px;max-width:31em}
+.lede b{color:var(--ink)}
+.cta-row{display:flex;flex-wrap:wrap;gap:14px}
+.btn{display:inline-flex;align-items:center;gap:9px;padding:15px 28px;border-radius:14px;font-weight:700;font-size:16px;border:1px solid transparent;min-height:52px}
+.btn svg{width:18px;height:18px;flex:none}
+.btn:hover{text-decoration:none}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 8px 22px rgba(11,126,164,.26)}
+.btn-primary:hover{opacity:.93}
+.btn-ghost{background:var(--card);color:var(--ink);border-color:var(--line)}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+.btn small{font-weight:500;opacity:.85;font-size:12.5px}
+.hero-notes{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:24px;font-size:13.5px;color:var(--faint)}
+.hero-notes span{display:inline-flex;align-items:center;gap:6px}
+.hero-notes svg{width:15px;height:15px;color:var(--accent2)}
+
+/* app window — faithful to the real LightPic UI, light & dark like the app.
+   Default follows the page theme; the sun/moon button in the window corner overrides it. */
+.app{--a-bg:#fcfdfe;--a-card:#ffffff;--a-soft:#f4f8fb;--a-input:#f7fafc;--a-ink:#1c2f42;--a-menu:#47617a;--a-muted:#7d93a8;--a-faint:#a9bccb;--a-line:#e3ebf1;--a-line2:#e8eff4;--a-rowline:#eef3f7;--a-blue:#2f8fc4;--a-green:#15957f;--a-icon-bg:#e3eef7;--a-icon-ink:#2f7fb8;--a-menu-on:#eef3f8;--a-menu-hover:#f2f7fb;--a-start-bg:#f2f6f9;--a-start-ink:#9db4c6;--a-tag-bg:#dcebf6;--a-tag-ink:#4a7ca5;--a-chip-bg:#e8f1f8;--a-chip-line:#d7e6f2;--a-chip-ink:#4a7ca5;--a-chipout-bg:#f2f6f9;--a-chipno-bg:#f7f9fa;--a-chipno-ink:#a9bccb;--a-drop-ink:#6d879e;--a-hover-line:#c4d8e8;--a-win:#5b748c;--a-check:#2e8fa3;--a-no:#8aa2b5;color-scheme:light;
+  margin:60px auto 0;max-width:1020px;text-align:left;background:var(--a-bg);color:var(--a-ink);
+  border:1px solid var(--a-line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden;font-size:14px;line-height:1.5}
+.app[data-theme="dark"]{--a-bg:#0e1a28;--a-card:#142636;--a-soft:#162b3f;--a-input:#0f2132;--a-ink:#e8f1f8;--a-menu:#b9cbdc;--a-muted:#93a9bd;--a-faint:#7e97ac;--a-line:#243d55;--a-line2:#1e3449;--a-rowline:#1c3247;--a-blue:#3aa7d6;--a-green:#2fceaa;--a-icon-bg:#1b344c;--a-icon-ink:#6fc3e8;--a-menu-on:#1e3a52;--a-menu-hover:#183046;--a-start-bg:#1a3045;--a-start-ink:#7e97ac;--a-tag-bg:#1d3d5c;--a-tag-ink:#9fd0ee;--a-chip-bg:#18344d;--a-chip-line:#274b6b;--a-chip-ink:#a9d2ee;--a-chipout-bg:#162b3f;--a-chipno-bg:#122433;--a-chipno-ink:#7e97ac;--a-drop-ink:#a7bccf;--a-hover-line:#33597c;--a-win:#9db4c6;--a-check:#4cc3d9;--a-no:#7e97ac;color-scheme:dark}
+@media (prefers-color-scheme: dark){
+  .app:not([data-theme="light"]){--a-bg:#0e1a28;--a-card:#142636;--a-soft:#162b3f;--a-input:#0f2132;--a-ink:#e8f1f8;--a-menu:#b9cbdc;--a-muted:#93a9bd;--a-faint:#7e97ac;--a-line:#243d55;--a-line2:#1e3449;--a-rowline:#1c3247;--a-blue:#3aa7d6;--a-green:#2fceaa;--a-icon-bg:#1b344c;--a-icon-ink:#6fc3e8;--a-menu-on:#1e3a52;--a-menu-hover:#183046;--a-start-bg:#1a3045;--a-start-ink:#7e97ac;--a-tag-bg:#1d3d5c;--a-tag-ink:#9fd0ee;--a-chip-bg:#18344d;--a-chip-line:#274b6b;--a-chip-ink:#a9d2ee;--a-chipout-bg:#162b3f;--a-chipno-bg:#122433;--a-chipno-ink:#7e97ac;--a-drop-ink:#a7bccf;--a-hover-line:#33597c;--a-win:#9db4c6;--a-check:#4cc3d9;--a-no:#7e97ac;color-scheme:dark}
+}
+.app,.app-side,.card,.fmt-card,.table,.menu button,.soft-btn,.a-chip,input.target,select.fmt,.drop-zone,.out-strip,.t-head,.start-btn,.theme-toggle{
+  transition:background-color .25s ease,border-color .25s ease,color .25s ease}
+.app-body{display:grid;grid-template-columns:198px 1fr;min-height:580px}
+.app-side{border-right:1px solid var(--a-line2);background:var(--a-bg);padding:22px 16px 18px;display:flex;flex-direction:column}
+.app-logo{display:flex;gap:11px;align-items:center;padding:2px 6px 24px}
+.logo-ic{width:38px;height:38px;border-radius:10px;background:var(--a-icon-bg);color:var(--a-icon-ink);display:grid;place-items:center;flex:none}
+.logo-ic svg{width:21px;height:21px}
+.app-logo b{font-size:17px;display:block;line-height:1.25;letter-spacing:.2px;color:var(--a-ink)}
+.app-logo .lt>span{font-size:11.5px;color:var(--a-muted);white-space:nowrap}
+.menu{display:grid;gap:4px;background:none;border:0}
+.menu button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-radius:10px;padding:10px 12px;font-size:14px;color:var(--a-menu);min-height:42px}
+.menu button svg{width:17px;height:17px;flex:none}
+.menu button.on{background:var(--a-menu-on);color:var(--a-ink);font-weight:600}
+.menu button:hover{background:var(--a-menu-hover)}
+.side-foot{margin-top:auto;padding:0 12px}
+.side-foot button{background:none;border:0;color:var(--a-check);font-size:13px;padding:8px 0;min-height:38px}
+.side-foot button:hover{text-decoration:underline}
+.app-main{position:relative;padding:16px 26px 20px;display:flex;flex-direction:column;min-width:0}
+.win-ctl{position:absolute;top:13px;right:20px;display:flex;align-items:center;gap:22px;color:var(--a-win)}
+.win-ctl svg{width:15px;height:15px;display:block}
+.theme-toggle{width:31px;height:31px;min-height:31px;padding:0;border:1px solid var(--a-line);border-radius:9px;display:grid;place-items:center;background:var(--a-card);color:var(--a-win)}
+.theme-toggle:hover{border-color:var(--a-hover-line);color:var(--a-ink)}
+.theme-toggle:focus-visible{outline:2px solid var(--a-blue);outline-offset:2px}
+.theme-toggle svg{width:16px;height:16px}
+.theme-toggle .icon-moon{display:none}
+.app[data-theme="dark"] .theme-toggle .icon-sun{display:none}
+.app[data-theme="dark"] .theme-toggle .icon-moon{display:block}
+@media (prefers-color-scheme: dark){
+  .app:not([data-theme="light"]) .theme-toggle .icon-sun{display:none}
+  .app:not([data-theme="light"]) .theme-toggle .icon-moon{display:block}
+}
+.view{display:none;flex-direction:column;flex:1}
+.view.on{display:flex}
+.card{border:1px solid var(--a-line);border-radius:16px;background:var(--a-card);overflow:hidden;margin-top:36px}
+.top-card{display:flex;flex-wrap:wrap;align-items:center;gap:16px 28px;padding:20px 24px}
+.count small{display:block;font-size:12.5px;color:var(--a-muted);margin-bottom:2px}
+.count .num{font-size:46px;font-weight:300;line-height:1.05;font-variant-numeric:tabular-nums}
+.count .unit{font-size:13px;color:var(--a-muted);margin-left:5px}
+.vdiv{width:1px;align-self:stretch;background:var(--a-line)}
+.field label{display:block;font-size:12.5px;color:var(--a-muted);margin-bottom:7px}
+.target-wrap{display:flex;align-items:center;gap:9px;color:var(--a-muted);font-size:13px;white-space:nowrap}
+input.target{width:92px;padding:10px 14px;border:1px solid var(--a-line);border-radius:10px;background:var(--a-input);font:inherit;font-size:14.5px;color:var(--a-ink);min-height:44px}
+select.fmt{appearance:none;-webkit-appearance:none;padding:10px 38px 10px 16px;border:1px solid var(--a-line);border-radius:10px;
+  background:var(--a-input) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237d93a8' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 13px center/12px;
+  font:inherit;font-size:14.5px;color:var(--a-ink);min-height:44px;max-width:100%}
+.start-btn{margin-left:auto;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--a-line);background:var(--a-start-bg);color:var(--a-start-ink);border-radius:11px;padding:12px 26px;font-size:14.5px;font-weight:600;min-height:46px}
+.start-btn svg{width:11px;height:11px}
+.start-btn:not(:disabled){background:var(--a-blue);border-color:var(--a-blue);color:#fff}
+.start-btn:disabled{cursor:default}
+.out-strip{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;background:var(--a-soft);border-top:1px solid var(--a-line);padding:13px 24px}
+.folder-ic{width:36px;height:36px;border-radius:9px;background:var(--a-icon-bg);color:var(--a-icon-ink);display:grid;place-items:center;flex:none}
+.folder-ic svg{width:18px;height:18px}
+.out-info b{font-size:13.5px}
+.tag-custom{font-size:11px;background:var(--a-tag-bg);color:var(--a-tag-ink);border-radius:6px;padding:2px 8px;margin-left:8px;font-weight:600;vertical-align:1px}
+.out-path{font-size:12.5px;color:var(--a-faint);word-break:break-all}
+.out-actions{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap}
+.soft-btn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--a-line);background:var(--a-card);color:var(--a-menu);border-radius:10px;padding:8px 16px;font-size:13px;min-height:38px}
+.soft-btn svg{width:15px;height:15px}
+.soft-btn:hover{border-color:var(--a-hover-line);color:var(--a-ink)}
+.add-row{display:flex;align-items:center;gap:12px;margin:18px 0 14px;flex-wrap:wrap}
+.clear-btn{margin-left:auto;background:none;border:0;color:var(--a-faint);font-size:13px;padding:8px 4px;min-height:38px}
+.clear-btn:hover{color:var(--a-menu)}
+.drop-zone{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--a-soft);border:1px solid transparent;border-radius:12px;padding:15px 20px;color:var(--a-drop-ink);font-size:13.5px;min-height:52px}
+.drop-zone svg{width:17px;height:17px;color:var(--a-green);flex:none}
+.drop-zone:hover{border-color:var(--a-hover-line)}
+.table{margin-top:16px;border:1px solid var(--a-line);border-radius:14px;overflow:hidden;background:var(--a-card);flex:1;display:flex;flex-direction:column;min-height:210px}
+.t-head,.t-row{display:grid;grid-template-columns:1fr 120px 120px 96px;gap:12px;align-items:center;padding:11px 20px}
+.t-head{background:var(--a-soft);color:var(--a-muted);font-size:12.5px}
+.t-head span:nth-child(n+2),.t-row span:nth-child(n+2){text-align:right;font-variant-numeric:tabular-nums}
+.t-row{border-top:1px solid var(--a-rowline);font-size:13.5px}
+.t-row .fn{font-weight:550;word-break:break-all}
+.t-row .st{color:var(--a-muted)}
+.t-row .st.doing{color:var(--a-blue)}
+.t-row .st.done{color:var(--a-green);font-weight:600}
+.t-empty{flex:1;display:grid;place-items:center;color:var(--a-faint);font-size:13.5px;padding:44px 0}
+.app-foot{display:flex;align-items:center;gap:18px;margin-top:16px;color:var(--a-muted);font-size:12.5px}
+.pbar{flex:1;max-width:340px;height:6px;border-radius:99px;background:var(--a-line2);overflow:hidden}
+.pbar i{display:block;height:100%;width:0;background:var(--a-blue);border-radius:99px;transition:width .25s ease}
+.app-foot .pct{font-variant-numeric:tabular-nums}
+.app-foot .ready{margin-left:auto}
+.fmt-card{border:1px solid var(--a-line);border-radius:16px;background:var(--a-card);padding:26px 28px;margin-top:36px}
+.fmt-card h4{margin:0 0 14px;font-size:14.5px;font-weight:600}
+.fmt-card h4 .ok{color:var(--a-green);margin-right:7px}
+.fmt-card h4 .no{color:var(--a-no);margin-right:7px}
+.chip-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:28px}
+.a-chip{background:var(--a-chip-bg);border:1px solid var(--a-chip-line);color:var(--a-chip-ink);border-radius:9px;padding:6px 13px;font-size:13px}
+.a-chip.out{background:var(--a-chipout-bg);border-color:var(--a-line);color:var(--a-menu)}
+.a-chip.no{background:var(--a-chipno-bg);border-color:var(--a-line2);color:var(--a-chipno-ink)}
+.kernel{font-size:13.5px;color:var(--a-menu);line-height:1.9;margin:0}
+.kernel b{color:var(--a-ink)}
+.demo-note{text-align:center;font-size:12.5px;color:var(--faint);margin-top:14px}
+@media(max-width:680px){
+  .app-body{grid-template-columns:58px 1fr;min-height:0}
+  .app-side{padding:18px 8px}
+  .app-logo{justify-content:center;padding:2px 0 20px}
+  .app-logo .lt{display:none}
+  .menu button{justify-content:center;padding:10px 0}
+  .menu button .ml{display:none}
+  .side-foot{display:none}
+  .app-main{padding:14px 14px 16px}
+  .win-ctl{right:14px;gap:16px}
+  .top-card{padding:16px;gap:14px 20px}
+  .vdiv{display:none}
+  .start-btn{margin-left:0;width:100%;justify-content:center}
+  .out-strip{padding:12px 16px}
+  .out-actions{margin-left:0}
+  .t-head{display:none}
+  .t-row{grid-template-columns:1fr 1fr auto;padding:10px 14px;font-size:12.5px;row-gap:3px}
+  .t-row .fn{grid-column:1/-1}
+  .t-row span:nth-child(2){text-align:left}
+  .t-row .out{text-align:center}
+  .t-row .out::before{content:"→ ";color:var(--a-faint)}
+  .fmt-card{padding:20px 16px}
+  .card,.fmt-card{margin-top:40px}
+}
+
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:22px 0 8px}
+@media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 6px 18px rgba(20,40,70,.06)}
+.stat .n{font-size:30px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat .n em{font-style:normal;color:var(--accent)}
+.stat .t{font-size:13.5px;color:var(--muted);margin-top:4px}
+
+section{padding:56px 0 8px}
+.sec-head{max-width:44em;margin-bottom:28px}
+.sec-head h2{font-size:clamp(26px,3.6vw,36px);margin:0 0 10px;letter-spacing:-.3px}
+.sec-head p{color:var(--muted);margin:0;font-size:16px}
+
+/* features */
+.feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:900px){.feat-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:580px){.feat-grid{grid-template-columns:1fr}}
+.feat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.feat .ic{width:40px;height:40px;border-radius:11px;background:var(--card2);display:grid;place-items:center;color:var(--accent);margin-bottom:12px}
+.feat .ic svg{width:21px;height:21px}
+.feat h3{margin:0 0 6px;font-size:16.5px}
+.feat p{margin:0;color:var(--muted);font-size:14.5px}
+.feat.wide{grid-column:span 2}
+@media(max-width:580px){.feat.wide{grid-column:span 1}}
+
+/* formats */
+.fmt-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.fmt-tabs .pill{appearance:none;-webkit-appearance:none;font:inherit;font-size:14.5px;font-weight:600;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 16px;cursor:pointer;transition:all .15s}
+  .fmt-tabs .pill:hover{border-color:var(--accent);color:var(--accent)}
+  .fmt-tabs .pill.on{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;color:#fff;box-shadow:0 6px 16px rgba(11,126,164,.25)}
+.fmt-panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px;display:grid;grid-template-columns:1.2fr .8fr;gap:26px}
+@media(max-width:760px){.fmt-panel{grid-template-columns:1fr}}
+.fmt-panel h3{margin:0 0 8px;font-size:21px}
+.fmt-panel p{margin:0;color:var(--muted)}
+.fmt-meta{font-size:14px}
+.fmt-meta div{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid var(--line)}
+.fmt-meta div:last-child{border-bottom:0}
+.fmt-meta dt{color:var(--faint);flex:none}
+.fmt-meta dd{margin:0;font-weight:600;text-align:right}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+.chip{font-size:12.5px;background:var(--card2);
+  border:1px solid var(--line);padding:4px 10px;border-radius:7px;color:var(--muted)}
+.unsupported{margin-top:16px;font-size:14px;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px}
+.unsupported b{color:var(--amber)}
+
+/* privacy */
+.privacy{background:linear-gradient(135deg,#0b3550,#0a5c4a);color:#eaf6fb;border-radius:22px;padding:36px;display:grid;grid-template-columns:1fr 1fr;gap:32px}
+@media(max-width:820px){.privacy{grid-template-columns:1fr;padding:26px}}
+.privacy h2{margin:0 0 12px;font-size:clamp(24px,3.4vw,32px)}
+.privacy p{color:#bcd9e8;margin:0 0 14px}
+.privacy ul{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.privacy li{display:flex;gap:12px;font-size:15px}
+.privacy li svg{width:20px;height:20px;flex:none;color:#4fe3c1;margin-top:3px}
+.privacy li b{display:block}
+.privacy li span{color:#bcd9e8;font-size:14px}
+
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:760px){.steps{grid-template-columns:1fr}}
+.step{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+.step .num{font-size:13px;font-weight:800;color:var(--accent);letter-spacing:1.5px}
+.step h3{margin:8px 0 6px;font-size:17px}
+.step p{margin:0;color:var(--muted);font-size:14.5px}
+
+/* download */
+.dl-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:760px){.dl-grid{grid-template-columns:1fr}}
+.dl{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:28px;position:relative}
+.dl.rec{border-color:var(--accent);box-shadow:var(--shadow)}
+.dl .tag{position:absolute;top:-12px;right:22px;background:var(--amber);color:#fff;font-size:12.5px;font-weight:800;padding:3px 12px;border-radius:999px}
+.dl h3{margin:0 0 4px;font-size:21px}
+.dl .sub{color:var(--muted);font-size:14.5px;margin:0 0 18px}
+.dl ul{list-style:none;margin:0 0 22px;padding:0;display:grid;gap:8px;font-size:14.5px;color:var(--muted)}
+.dl li{display:flex;gap:9px}
+.dl li svg{width:17px;height:17px;color:var(--accent2);flex:none;margin-top:4px}
+.dl .btn{width:100%;justify-content:center}
+.mirror{margin-top:12px;font-size:13.5px;color:var(--muted);text-align:center}
+.mirror a{padding:6px 4px;display:inline-block}
+.dl-note{margin-top:18px;font-size:14px;color:var(--muted);text-align:center}
+
+/* faq */
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:10px}
+summary{cursor:pointer;font-weight:700;padding:16px 20px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:52px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-size:20px;color:var(--accent);font-weight:400;flex:none}
+details[open] summary::after{content:"−"}
+details .a{padding:0 20px 18px;color:var(--muted);font-size:15px}
+details .a p{margin:0 0 8px}
+code{font-size:.92em;background:var(--card2);padding:1px 6px;border-radius:6px}
+
+footer{margin-top:64px;border-top:1px solid var(--line);padding:34px 0 44px;color:var(--muted);font-size:14px}
+.foot-in{display:flex;flex-wrap:wrap;gap:14px 34px;align-items:center}
+.foot-in .sp{flex:1}
+footer a{padding:6px 2px;display:inline-block}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap nav-in">
+    <a class="logo" href="#top">
+      <span class="logo-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.7"/><path d="m5 17.5 4.5-4.5 3 3L16 12.5l3 3.5"/></svg></span>
+      LightPic
+    </a>
+    <div class="nav-links">
+      <a href="#features">功能</a>
+      <a href="#formats">格式</a>
+      <a href="#privacy">隐私与安全</a>
+      <a href="https://github.com/zhuzhinan/LightPic-releases" target="_blank" rel="noopener">GitHub</a>
+      <a class="nav-cta" href="#download">下载</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap hero-in">
+    <div>
+      <p class="lede">LightPic 是一款离线、隐私友好的 Windows 批量图片工具：拖入图片或整个文件夹，设定目标大小，输出 JPG、WebP、AVIF、HEIC、JPEG XL 等现代格式。<b>图片不会上传到任何服务器。</b></p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://github.com/zhuzhinan/LightPic-releases/releases/latest" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4.5-4.5M12 15 7.5 10.5M4 20h16"/></svg>
+          下载安装版
+        </a>
+        <a class="btn btn-ghost" href="https://github.com/zhuzhinan/LightPic-releases/releases/latest/download/LightPic.exe">
+          便携版 <small>单文件免安装</small>
+        </a>
+      </div>
+      <div class="hero-notes">
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12.5 5 5L20 6.5"/></svg>无需安装运行库</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12.5 5 5L20 6.5"/></svg>不附带 DLL</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12.5 5 5L20 6.5"/></svg>在线更新带验签</span>
+      </div>
+    </div>
+
+    <div class="app" aria-label="LightPic 软件界面演示">
+      <div class="app-body">
+        <aside class="app-side">
+          <div class="app-logo">
+            <span class="logo-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.7"/><path d="m5 17.5 4.5-4.5 3 3L16 12.5l3 3.5"/></svg></span>
+            <span class="lt"><b>LightPic</b><span>图片压缩 · 格式转换</span></span>
+          </div>
+          <nav class="menu" aria-label="软件菜单">
+            <button class="on" data-view="work"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span class="ml">工作台</span></button>
+            <button data-view="formats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg><span class="ml">格式支持</span></button>
+            <button id="feedbackBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9.5L4 20z"/></svg><span class="ml">建议反馈</span></button>
+          </nav>
+          <div class="side-foot"><button id="checkUpdateBtn">检查更新</button></div>
+        </aside>
+
+        <div class="app-main">
+          <div class="win-ctl">
+            <button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false" aria-label="切换到深色模式" title="切换深色模式">
+              <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5 5l1.4 1.4M17.6 17.6 19 19M19 5l-1.4 1.4M6.4 17.6 5 19"/></svg>
+              <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg>
+            </button>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+          </div>
+
+          <div class="view on" id="viewWork">
+            <div class="card">
+              <div class="top-card">
+                <div class="count">
+                  <small>已添加图片</small>
+                  <span class="num" id="countNum">0</span><span class="unit">张</span>
+                </div>
+                <div class="vdiv" aria-hidden="true"></div>
+                <div class="field">
+                  <label for="targetInput">目标大小</label>
+                  <div class="target-wrap">
+                    <input class="target" id="targetInput" type="number" value="0.5" min="0.1" max="50" step="0.1" inputmode="decimal">
+                    <span>MB / 张</span>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="fmtSelect">输出格式</label>
+                  <select class="fmt" id="fmtSelect">
+                    <option selected>自动（推荐）</option>
+                    <option>JPG</option>
+                    <option>JPG 极速（TurboJPEG）</option>
+                    <option>PNG（保透明）</option>
+                    <option>WebP</option>
+                    <option>AVIF</option>
+                    <option>HEIC</option>
+                    <option>JPEG XL（兼容性有限）</option>
+                  </select>
+                </div>
+                <button class="start-btn" id="startBtn" disabled>
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>
+                  开始处理
+                </button>
+              </div>
+              <div class="out-strip">
+                <span class="folder-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>
+                <div class="out-info">
+                  <b>输出位置</b><span class="tag-custom">自定义</span>
+                  <div class="out-path">C:\Users\…\Desktop\LightPic</div>
+                </div>
+                <div class="out-actions">
+                  <button class="soft-btn" id="changeDirBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z"/></svg>更改目录</button>
+                  <button class="soft-btn" id="openFolderBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>打开文件夹</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="add-row">
+              <button class="soft-btn" id="addBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4m0 0-4 4m4-4 4 4"/><path d="M4 20h16"/></svg>添加图片</button>
+              <button class="soft-btn" id="addFolderBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>添加文件夹</button>
+              <button class="clear-btn" id="clearBtn">清空列表</button>
+            </div>
+
+            <button class="drop-zone" id="dropZone">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4m0 0-4 4m4-4 4 4"/><path d="M4 20h16"/></svg>
+              拖入图片，或直接添加
+            </button>
+
+            <div class="table">
+              <div class="t-head"><span>文件名</span><span>原始大小</span><span>压缩后</span><span>状态</span></div>
+              <div id="tRows"></div>
+              <div class="t-empty" id="tEmpty">还没有图片</div>
+            </div>
+
+            <div class="app-foot">
+              <div class="pbar" aria-hidden="true"><i id="pbarFill"></i></div>
+              <span class="pct" id="pctEl">0%</span>
+              <span class="ready" id="readyEl">就绪</span>
+            </div>
+          </div>
+
+          <div class="view" id="viewFormats">
+            <div class="fmt-card">
+              <h4><span class="ok">✓</span>可以直接打开并压缩</h4>
+              <div class="chip-row">
+                <span class="a-chip">.apng</span><span class="a-chip">.avif</span><span class="a-chip">.avifs</span><span class="a-chip">.bmp</span><span class="a-chip">.dib</span><span class="a-chip">.gif</span><span class="a-chip">.heic</span><span class="a-chip">.heif</span><span class="a-chip">.ico</span><span class="a-chip">.jfif</span><span class="a-chip">.jpe</span><span class="a-chip">.jpeg</span><span class="a-chip">.jpg</span><span class="a-chip">.jxl</span><span class="a-chip">.pbm</span><span class="a-chip">.pgm</span><span class="a-chip">.png</span><span class="a-chip">.pnm</span><span class="a-chip">.ppm</span><span class="a-chip">.qoi</span><span class="a-chip">.tga</span><span class="a-chip">.tif</span><span class="a-chip">.tiff</span><span class="a-chip">.webp</span>
+              </div>
+              <h4><span class="ok">✓</span>可输出格式</h4>
+              <div class="chip-row">
+                <span class="a-chip out">自动（推荐）</span><span class="a-chip out">JPG</span><span class="a-chip out">JPG 极速（TurboJPEG）</span><span class="a-chip out">PNG（保透明）</span><span class="a-chip out">WebP</span><span class="a-chip out">AVIF</span><span class="a-chip out">HEIC</span><span class="a-chip out">JPEG XL（兼容性有限）</span>
+              </div>
+              <h4><span class="no">✕</span>不支持</h4>
+              <div class="chip-row">
+                <span class="a-chip no">✕ 相机 RAW（CR2 / CR3 / NEF / ARW / DNG…）</span><span class="a-chip no">✕ SVG / SVGZ 矢量图</span><span class="a-chip no">✕ PDF 文档</span><span class="a-chip no">✕ PSD / EPS / PS</span><span class="a-chip no">✕ 加密 / 损坏文件</span>
+              </div>
+              <p class="kernel"><b>编码内核：</b>JPEG：Jpegli 基线编码 + libjpeg-turbo 极速通道（标准 JPEG）· PNG：无损优先，超标后 imagequant 256 色量化 + OxiPNG 无损再优化 · WebP：libwebp（静态 + 动态，帧与时长保留）· AVIF：libavif，静态用 SVT-AV1、动态用 libaom（保 ICC / EXIF）· HEIC：libheif + x265 编码，heifer 纯 Rust 解码（保 ICC / EXIF）· JPEG XL：libjxl 编码 + jxl-oxide 解码（标准容器，保 ICC / EXIF）· 缩放：fast_image_resize Lanczos3 · 元数据：img-parts（EXIF / ICC）</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="demo-note" id="demoNote">界面演示：点「添加图片」加入示例图，再点「开始处理」看模拟流程；点窗口右上角的太阳 / 月亮图标可切换深色模式。实际输出体积取决于图片内容与所选格式。</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="stats">
+    <div class="stat"><div class="n">24<em> 种</em></div><div class="t">可读取的图片格式，含 HEIC、AVIF、JPEG XL</div></div>
+    <div class="stat"><div class="n">7<em> 种</em></div><div class="t">输出格式 + 自动选择，覆盖现代编码</div></div>
+    <div class="stat"><div class="n">0<em> 上传</em></div><div class="t">压缩转码全在本机，图片不出电脑</div></div>
+    <div class="stat"><div class="n">1<em> 个 exe</em></div><div class="t">便携版单文件运行，不释放临时文件</div></div>
+  </div>
+
+  <section id="features">
+    <div class="sec-head">
+      <h2>为批量处理而做的细节</h2>
+      <p>多种原生编码内核被封装成一个图形界面，日常压缩、转格式、按目标大小出图，一次拖拽搞定。</p>
+    </div>
+    <div class="feat-grid">
+      <div class="feat wide">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></div>
+        <h3>批量拖拽，整个文件夹一次处理</h3>
+        <p>一次拖入多张图片或整个文件夹即可批量压缩转换。输出重名时自动追加 <code>_2</code>、<code>_3</code> 避让，绝不覆盖已有文件；原图已小于目标大小时按原字节输出，不做无谓的二次压缩。</p>
+      </div>
+      <div class="feat">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg></div>
+        <h3>指定目标大小</h3>
+        <p>直接填写想要的文件大小（MB），程序自动调整压缩参数逼近该值——给报名表、投稿系统凑体积上限不用反复试。</p>
+      </div>
+      <div class="feat">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M8 5v14M16 5v14"/></svg></div>
+        <h3>动图帧与时长保留</h3>
+        <p>APNG、GIF、WebP、动态 AVIF 转换时保留每一帧和时长，动图不会变成静图。</p>
+      </div>
+      <div class="feat">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11l3 3v13H5z"/><path d="M9 9h6M9 13h6M9 17h4"/></svg></div>
+        <h3>EXIF / ICC 可控</h3>
+        <p>元数据可选择保留或剥离：分享前抹掉拍摄位置等信息，或为印刷保留色彩配置。</p>
+      </div>
+      <div class="feat">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/><path d="m9 15 6-6M9.5 9H15v5.5"/></svg></div>
+        <h3>Lanczos3 高质量降采样</h3>
+        <p>需要缩小时按比例高质量重采样（fast_image_resize），边缘和细节更干净。</p>
+      </div>
+      <div class="feat">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v4h-4"/></svg></div>
+        <h3>安静的在线更新</h3>
+        <p>启动静默检查，也可手动检查；支持立即更新与后台静默更新，下载进度实时显示，更新会等当前批次处理完再安装，不打断任务。</p>
+      </div>
+      <div class="feat">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m9 12 2 2 4-4.5"/></svg></div>
+        <h3>单实例 + 设置记忆</h3>
+        <p>重复启动只会唤醒已有窗口；输出目录与上次设置本地记住，更新后自动继承原有设置。</p>
+      </div>
+      <div class="feat">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11z"/></svg></div>
+        <h3>深色模式 · 阿里妈妈方圆体</h3>
+        <p>界面有浅色与深色两种模式，窗口右上角一键切换；全界面使用阿里妈妈方圆体，方中带圆，长时间盯着批量列表也不累眼。</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="formats">
+    <div class="sec-head">
+      <h2>输出格式与编码内核</h2>
+      <p>点一个格式看它适合什么场景。所有内核都以静态库链接进单一可执行文件，你的电脑无需另装任何运行库。</p>
+    </div>
+    <div class="fmt-tabs" id="fmtTabs" role="tablist" aria-label="输出格式"></div>
+    <div class="fmt-panel">
+      <div>
+        <h3 id="fmtName"></h3>
+        <p id="fmtDesc"></p>
+      </div>
+      <dl class="fmt-meta">
+        <div><dt>编码内核</dt><dd id="fmtKernel"></dd></div>
+        <div><dt>透明通道</dt><dd id="fmtAlpha"></dd></div>
+        <div><dt>动图</dt><dd id="fmtAnim"></dd></div>
+        <div><dt>适合</dt><dd id="fmtUse"></dd></div>
+      </dl>
+    </div>
+    <div class="ctl-label" style="margin-top:26px">可直接读取的格式（24 种）</div>
+    <div class="chips">
+      <span class="chip">.jpg</span><span class="chip">.jpeg</span><span class="chip">.jpe</span><span class="chip">.jfif</span><span class="chip">.png</span><span class="chip">.apng</span><span class="chip">.webp</span><span class="chip">.avif</span><span class="chip">.avifs</span><span class="chip">.heic</span><span class="chip">.heif</span><span class="chip">.jxl</span><span class="chip">.gif</span><span class="chip">.bmp</span><span class="chip">.dib</span><span class="chip">.ico</span><span class="chip">.tif</span><span class="chip">.tiff</span><span class="chip">.tga</span><span class="chip">.qoi</span><span class="chip">.pnm</span><span class="chip">.pbm</span><span class="chip">.pgm</span><span class="chip">.ppm</span>
+    </div>
+    <div class="unsupported"><b>不支持：</b>相机 RAW（CR2 / NEF / ARW / DNG 等）、SVG 矢量图、PDF、PSD / EPS——程序未内置对应解码器，添加时会被自动忽略。手机拍的 HEIC 照片可以直接拖进来转成 JPG。</div>
+  </section>
+
+  <section id="privacy">
+    <div class="privacy">
+      <div>
+        <h2>隐私不是口号，是架构</h2>
+        <p>LightPic 用 Rust + Tauri 编译为原生 Windows 程序。所有压缩与转码都在本机完成，唯一会访问网络的只有「检查更新」，且仅下载安装包，不上传任何图片或使用数据。</p>
+        <p>更新包由内置公钥验签：即使走第三方镜像下载，镜像也只能让下载失败，无法投毒。</p>
+      </div>
+      <ul>
+        <li>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="m9 12 2 2 4-4.5"/></svg>
+          <div><b>minisign 验签（Ed25519）</b><span>公钥编译进 EXE，未通过验签的字节不会被安装；私钥只存在于作者本机。</span></div>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+          <div><b>完全离线可用</b><span>断网不影响压缩与转换；只有一个 exe，不附带 DLL，运行时不释放临时文件。</span></div>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></svg>
+          <div><b>官方优先、镜像兜底</b><span>更新先走 GitHub 官方地址，3 秒探测不通自动切镜像，国内网络也不用干等超时。</span></div>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <h2>三步出图</h2>
+    </div>
+    <div class="steps">
+      <div class="step"><div class="num">STEP 1</div><h3>拖进来</h3><p>把图片或整个文件夹拖进窗口，HEIC、AVIF、JPEG XL 等新格式也能直接读。</p></div>
+      <div class="step"><div class="num">STEP 2</div><h3>选格式与目标大小</h3><p>输出选「自动」交给程序判断，或指定 JPG / WebP / AVIF 等；需要卡体积时填目标 MB 数。</p></div>
+      <div class="step"><div class="num">STEP 3</div><h3>拿到结果</h3><p>批量处理完成，文件落在你设定的输出目录；重名自动避让，原图已达标则原样输出。</p></div>
+    </div>
+  </section>
+
+  <section id="download">
+    <div class="sec-head">
+      <h2>下载 LightPic</h2>
+      <p>两种形态，功能相同，各自带独立的在线更新通道。系统要求：Windows x64。</p>
+    </div>
+    <div class="dl-grid">
+      <div class="dl rec">
+        <span class="tag">推荐</span>
+        <h3>安装版</h3>
+        <p class="sub">适合长期使用</p>
+        <ul>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12.5 5 5L20 6.5"/></svg>安装后可在线更新</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12.5 5 5L20 6.5"/></svg>后台静默更新，不打断正在处理的批次</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12.5 5 5L20 6.5"/></svg>更新后自动继承原有设置与输出目录</li>
+        </ul>
+        <a class="btn btn-primary" href="https://github.com/zhuzhinan/LightPic-releases/releases/latest" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4.5-4.5M12 15 7.5 10.5M4 20h16"/></svg>
+          下载安装版
+        </a>
+        <div class="mirror">在打开的 GitHub 页面选择安装包下载</div>
+      </div>
+      <div class="dl">
+        <h3>便携版</h3>
+        <p class="sub">单文件，免安装</p>
+        <ul>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12.5 5 5L20 6.5"/></svg>只有一个 exe，放 U 盘里随身带</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12.5 5 5L20 6.5"/></svg>不写注册表安装项，删掉即卸载</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12.5 5 5L20 6.5"/></svg>同样支持在线更新与验签</li>
+        </ul>
+        <a class="btn btn-ghost" href="https://github.com/zhuzhinan/LightPic-releases/releases/latest/download/LightPic.exe">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4.5-4.5M12 15 7.5 10.5M4 20h16"/></svg>
+          下载便携版
+        </a>
+        <div class="mirror">GitHub 下载慢？<a href="https://ghproxy.net/https://github.com/zhuzhinan/LightPic-releases/releases/latest/download/LightPic.exe">镜像下载</a></div>
+      </div>
+    </div>
+    <p class="dl-note">安装包与校验签名在 <a href="https://github.com/zhuzhinan/LightPic-releases/releases/latest" target="_blank" rel="noopener">GitHub Releases</a> 页面；公开仓库是官方发布与在线更新源。</p>
+  </section>
+
+
+  <section>
+    <div class="sec-head"><h2>常见问题</h2></div>
+    <details>
+      <summary>支持 macOS 或 Linux 吗？</summary>
+      <div class="a"><p>目前只提供 Windows x64 程序，安装版与便携版都是原生 Windows 应用。</p></div>
+    </details>
+    <details>
+      <summary>图片会被上传到服务器吗？</summary>
+      <div class="a"><p>不会。所有压缩与转码都在本机完成；只有「检查更新」会访问网络，且仅下载安装包，不上传图片或使用数据。断网也能正常压缩转换。</p></div>
+    </details>
+    <details>
+      <summary>安装版和便携版有什么区别？</summary>
+      <div class="a"><p>功能完全相同。安装版适合长期使用并在线更新；便携版是单个 exe 文件，免安装、适合放 U 盘或临时使用。两者各有独立的更新通道。</p></div>
+    </details>
+    <details>
+      <summary>手机拍的 HEIC 照片能转吗？相机 RAW 呢？</summary>
+      <div class="a"><p>HEIC / HEIF 可以直接读取并转成 JPG 等格式。相机 RAW（CR2、NEF、ARW、DNG）、SVG、PDF、PSD 不支持，添加时会被自动忽略。</p></div>
+    </details>
+    <details>
+      <summary>走镜像下载安全吗？</summary>
+      <div class="a"><p>更新包由程序内置的 minisign 公钥（Ed25519）验签，未通过验签的字节不会被安装。镜像只可能影响下载速度，无法投毒。手动下载时也可以到 GitHub Releases 核对签名文件。</p></div>
+    </details>
+    <details>
+      <summary>源码开源吗？</summary>
+      <div class="a"><p>公开的 <a href="https://github.com/zhuzhinan/LightPic-releases" target="_blank" rel="noopener">LightPic-releases</a> 仓库是官方发布与在线更新源，只存放更新清单与安装包；源码在私有仓库维护。</p></div>
+    </details>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot-in">
+    <span><b style="color:var(--ink)">LightPic</b> · Windows 图片压缩与格式转换</span>
+    <span class="sp"></span>
+    <a href="https://github.com/zhuzhinan/LightPic-releases" target="_blank" rel="noopener">GitHub 仓库</a>
+    <a href="https://github.com/zhuzhinan/LightPic-releases/releases/latest" target="_blank" rel="noopener">下载</a>
+    <span>作者 zhuzhinan</span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  // ---- app window demo (mirrors the real LightPic UI) ----
+  var SAMPLES = [
+    {name: "雪山湖泊.jpg", size: 8.60},
+    {name: "城市夜景.heic", size: 3.24},
+    {name: "产品图.png", size: 5.18}
+  ];
+  var files = [], added = 0, processing = false;
+  var countNum = document.getElementById("countNum");
+  var tRows = document.getElementById("tRows");
+  var tEmpty = document.getElementById("tEmpty");
+  var startBtn = document.getElementById("startBtn");
+  var targetInput = document.getElementById("targetInput");
+  var fmtSelect = document.getElementById("fmtSelect");
+  var pbarFill = document.getElementById("pbarFill");
+  var pctEl = document.getElementById("pctEl");
+  var readyEl = document.getElementById("readyEl");
+  var demoNote = document.getElementById("demoNote");
+  var NOTE_DEFAULT = demoNote.textContent;
+
+  function fmtMB(v){ return v.toFixed(2) + " MB"; }
+  function setProgress(p){
+    pbarFill.style.width = p + "%";
+    pctEl.textContent = Math.round(p) + "%";
+  }
+  function refresh(){
+    countNum.textContent = files.length;
+    tEmpty.style.display = files.length ? "none" : "";
+    startBtn.disabled = processing || files.length === 0;
+  }
+  function addFiles(n){
+    if (processing) return;
+    var addedNow = 0;
+    while (n > 0 && added < SAMPLES.length){
+      var smp = SAMPLES[added++];
+      var row = document.createElement("div");
+      row.className = "t-row";
+      row.innerHTML = '<span class="fn"></span><span></span><span class="out">—</span><span class="st">等待</span>';
+      row.querySelector(".fn").textContent = smp.name;
+      row.children[1].textContent = fmtMB(smp.size);
+      tRows.appendChild(row);
+      files.push({name: smp.name, size: smp.size, row: row});
+      n--; addedNow++;
+    }
+    if (!addedNow){
+      demoNote.textContent = "演示里只有 3 张示例图，点「清空列表」可以重来。";
+    } else {
+      demoNote.textContent = "已添加 " + files.length + " 张示例图，选好目标大小和输出格式后点「开始处理」。";
+      setProgress(0);
+      readyEl.textContent = "就绪";
+    }
+    refresh();
+  }
+  document.getElementById("addBtn").addEventListener("click", function(){ addFiles(1); });
+  document.getElementById("addFolderBtn").addEventListener("click", function(){ addFiles(SAMPLES.length); });
+  document.getElementById("dropZone").addEventListener("click", function(){ addFiles(1); });
+  document.getElementById("clearBtn").addEventListener("click", function(){
+    if (processing) return;
+    files = []; added = 0; tRows.innerHTML = "";
+    setProgress(0);
+    readyEl.textContent = "就绪";
+    demoNote.textContent = NOTE_DEFAULT;
+    refresh();
+  });
+  document.getElementById("changeDirBtn").addEventListener("click", function(){
+    demoNote.textContent = "在软件里点「更改目录」可以选择输出文件夹，设置会被记住。";
+  });
+  document.getElementById("openFolderBtn").addEventListener("click", function(){
+    demoNote.textContent = "在软件里点「打开文件夹」会直接打开输出位置。";
+  });
+  document.getElementById("feedbackBtn").addEventListener("click", function(){
+    demoNote.textContent = "「建议反馈」在软件内打开反馈入口。";
+  });
+  document.getElementById("checkUpdateBtn").addEventListener("click", function(){
+    demoNote.textContent = "软件启动时会静默检查更新，也可以点「检查更新」手动检查；更新包带验签。";
+  });
+  fmtSelect.addEventListener("change", function(){
+    demoNote.textContent = "输出格式已选「" + fmtSelect.value + "」。";
+  });
+
+  startBtn.addEventListener("click", function(){
+    if (processing || !files.length) return;
+    var target = parseFloat(targetInput.value);
+    if (!(target > 0)) target = 0.5;
+    processing = true;
+    refresh();
+    readyEl.textContent = "处理中…";
+    demoNote.textContent = "正在本地编码（演示）…";
+    files.forEach(function(f){
+      f.row.querySelector(".out").textContent = "—";
+      var st = f.row.querySelector(".st");
+      st.textContent = "等待"; st.className = "st";
+    });
+    var i = 0;
+    function next(){
+      if (i >= files.length){
+        setProgress(100);
+        readyEl.textContent = "已完成";
+        processing = false;
+        demoNote.textContent = "演示完成：共 " + files.length + " 张，输出格式「" + fmtSelect.value + "」，目标 " + target.toFixed(2) + " MB/张。真实效果下载后拖一张图试试。";
+        refresh();
+        return;
+      }
+      var f = files[i];
+      var st = f.row.querySelector(".st");
+      st.textContent = "处理中…"; st.className = "st doing";
+      var from = (i / files.length) * 100, to = ((i + 1) / files.length) * 100, p = from;
+      var timer = setInterval(function(){
+        p += (to - from) / 7;
+        if (p >= to){
+          clearInterval(timer);
+          setProgress(to);
+          f.row.querySelector(".out").textContent = fmtMB(Math.min(target, f.size));
+          st.textContent = "完成"; st.className = "st done";
+          i++; next();
+        } else {
+          setProgress(p);
+        }
+      }, 90);
+    }
+    setProgress(0);
+    next();
+  });
+
+  // sidebar view switching
+  var menuBtns = document.querySelectorAll(".menu button[data-view]");
+  menuBtns.forEach(function(b){
+    b.addEventListener("click", function(){
+      menuBtns.forEach(function(x){ x.classList.remove("on"); });
+      b.classList.add("on");
+      document.getElementById("viewWork").classList.toggle("on", b.getAttribute("data-view") === "work");
+      document.getElementById("viewFormats").classList.toggle("on", b.getAttribute("data-view") === "formats");
+    });
+  });
+  refresh();
+
+  // ---- app window theme: follows the page theme until the user toggles it ----
+  var appEl = document.querySelector(".app");
+  var themeToggle = document.getElementById("themeToggle");
+  var darkMq = window.matchMedia("(prefers-color-scheme: dark)");
+  var themeOverridden = false;
+  function applyAppTheme(dark){
+    appEl.setAttribute("data-theme", dark ? "dark" : "light");
+    themeToggle.setAttribute("aria-pressed", dark ? "true" : "false");
+    themeToggle.setAttribute("aria-label", dark ? "切换到浅色模式" : "切换到深色模式");
+    themeToggle.title = dark ? "切换浅色模式" : "切换深色模式";
+  }
+  applyAppTheme(darkMq.matches);
+  themeToggle.addEventListener("click", function(){
+    themeOverridden = true;
+    applyAppTheme(appEl.getAttribute("data-theme") !== "dark");
+  });
+  if (darkMq.addEventListener){
+    darkMq.addEventListener("change", function(e){
+      if (!themeOverridden) applyAppTheme(e.matches);
+    });
+  }
+
+  // ---- format explorer ----
+  var FORMATS = [
+    {name:"自动（推荐）", desc:"由程序根据源图与参数选择最合适的输出格式，不用纠结选哪个，日常压缩直接用它。", kernel:"按源图自动选择", alpha:"按格式保留", anim:"保留", use:"日常批量压缩"},
+    {name:"JPG", desc:"Jpegli 编码、基线输出、2-pass 优化霍夫曼，质量优先。同等体积下画质通常优于传统 JPEG 编码器，兼容性无敌。", kernel:"Jpegli", alpha:"不支持", anim:"不支持", use:"照片、通用分享"},
+    {name:"JPG 极速", desc:"libjpeg-turbo 极速基线编码（SIMD 加速），适合一次处理成百上千张图、追求出图速度的场景。", kernel:"libjpeg-turbo", alpha:"不支持", anim:"不支持", use:"大批量快速出图"},
+    {name:"PNG", desc:"无损优先；超出目标大小时改用 256 色调色板量化（保透明），再经 OxiPNG 无损优化。截图、图标、带透明底的图选它。", kernel:"imagequant + OxiPNG", alpha:"支持", anim:"APNG 保留帧", use:"截图、图标、透明图"},
+    {name:"WebP", desc:"libwebp 编码，静态与动态都支持。网页图片的稳妥选择，体积明显小于 JPG/PNG，浏览器支持成熟。", kernel:"libwebp", alpha:"支持", anim:"支持", use:"网页配图、动图"},
+    {name:"AVIF", desc:"libavif 编码：静态用 SVT-AV1，动态用 libaom，保留 ICC / EXIF。压缩率顶级，适合追求最小体积的网页与存档场景。", kernel:"libavif · SVT-AV1 / libaom", alpha:"支持", anim:"支持（动态 AVIF）", use:"最小体积、网页新格式"},
+    {name:"HEIC", desc:"libheif + x265 编码，保留 ICC / EXIF。与 iPhone 照片同格式，适合和苹果生态互通、长期存档。", kernel:"libheif + x265", alpha:"支持", anim:"—", use:"苹果生态、照片存档"},
+    {name:"JPEG XL", desc:"libjxl 静态有损编码，保留 ICC / EXIF。画质与体积比出色，但目前生态兼容性有限，适合尝鲜与归档。", kernel:"libjxl", alpha:"支持", anim:"—", use:"尝鲜、高质量归档"}
+  ];
+  var tabsBox = document.getElementById("fmtTabs");
+  FORMATS.forEach(function(f, i){
+    var b = document.createElement("button");
+    b.className = "pill" + (i === 0 ? " on" : "");
+    b.textContent = f.name;
+    b.setAttribute("role", "tab");
+    b.addEventListener("click", function(){
+      tabsBox.querySelectorAll(".pill").forEach(function(x){ x.classList.remove("on"); });
+      b.classList.add("on");
+      show(f);
+    });
+    tabsBox.appendChild(b);
+  });
+  function show(f){
+    document.getElementById("fmtName").textContent = f.name;
+    document.getElementById("fmtDesc").textContent = f.desc;
+    document.getElementById("fmtKernel").textContent = f.kernel;
+    document.getElementById("fmtAlpha").textContent = f.alpha;
+    document.getElementById("fmtAnim").textContent = f.anim;
+    document.getElementById("fmtUse").textContent = f.use;
+  }
+  show(FORMATS[0]);
+})();
+</script>
+</body>
+</html>
